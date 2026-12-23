@@ -1,6 +1,7 @@
 # Copyright (c) 2016, The Regents of the University of California.
 
 from __future__ import absolute_import
+import copy
 from functools import total_ordering
 import types
 from . import DBConstants
@@ -33,9 +34,26 @@ class Record(MutableMapping):
 
     def __getattr__(self, name):
         try:
-            return self.d[name]
+            d = object.__getattribute__(self, 'd')
+        except AttributeError:
+            raise AttributeError(name)
+        try:
+            return d[name]
         except KeyError:
             raise AttributeError(name)
+
+    def __copy__(self):
+        cls = self.__class__
+        result = cls.__new__(cls)
+        result.d = self.d.copy()
+        return result
+
+    def __deepcopy__(self, memo):
+        cls = self.__class__
+        result = cls.__new__(cls)
+        memo[id(self)] = result
+        result.d = copy.deepcopy(self.d, memo)
+        return result
 
     def __len__(self):
         return len(self.sequence)
